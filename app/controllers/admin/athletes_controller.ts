@@ -1,65 +1,49 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Athlete from '#models/athlete'
 import Category from '#models/category'
-import SportsApiService from '#services/sports_api_service'
-import type { ApiAthlete } from '#services/sports_api_service'
+import SportsApiService, { describeApiError } from '#services/sports_api_service'
 
+/**
+ * Atletas não são cadastrados à mão: nascem sozinhos quando o admin associa um vídeo
+ * (ver athlete_resolver). Aqui ficam a listagem e a busca usada pelo formulário do vídeo.
+ */
 export default class AdminAthletesController {
-  async index({ view, request }: HttpContext) {
-    const busca = String(request.input('busca', '')).trim()
-    const categories = await Category.query().orderBy('id')
+  async index({ view }: HttpContext) {
     const athletes = await Athlete.query().preload('category').withCount('videos').orderBy('name')
+    return view.render('pages/admin/athletes/index', { title: 'Atletas', athletes })
+  }
 
-    let results: ApiAthlete[] = []
-    let apiError: string | null = null
-    if (busca.length >= 2) {
+  /** JSON para o autocomplete do formulário de vídeo: atletas já salvos + resultados da API. */
+  async search({ request, response }: HttpContext) {
+    const q = String(request.input('q', '')).trim()
+    const slug = String(request.input('categoria', '')).trim()
+    if (q.length < 2) return response.json({ results: [], error: null })
+
+    const category = await Category.findBy('slug', slug)
+    const local = category
+      ? await Athlete.query().where('category_id', category.id).whereILike('name', `%${q}%`).limit(5)
+      : []
+
+    const results: any[] = local.map((a) => ({
+      athleteId: a.id,
+      externalId: a.externalId,
+      name: a.name,
+      photoUrl: a.photoUrl,
+      team: null,
+    }))
+
+    let error: string | null = null
+    if (q.length >= 3) {
       try {
-        results = await new SportsApiService().searchPlayers(busca)
-      } catch (error) {
-        apiError = 'Não foi possível consultar a API agora. Você pode cadastrar o atleta manualmente abaixo.'
+        const known = new Set(local.map((a) => a.externalId).filter(Boolean))
+        for (const p of await new SportsApiService().search(q, slug)) {
+          if (!known.has(p.externalId)) results.push({ athleteId: null, ...p })
+        }
+      } catch (e) {
+        error = describeApiError(e)
       }
     }
 
-    return view.render('pages/admin/athletes/index', {
-      title: 'Atletas',
-      athletes,
-      categories,
-      busca,
-      results,
-      apiError,
-    })
-  }
-
-  async store({ request, response, session }: HttpContext) {
-    const name = String(request.input('name', '')).trim()
-    const categoryId = Number(request.input('categoryId'))
-    const externalId = String(request.input('externalId', '')).trim() || null
-    const photoUrl = String(request.input('photoUrl', '')).trim() || null
-
-    if (name.length < 2) return this.fail(session, response, 'Informe o nome do atleta.')
-    if (!(await Category.find(categoryId))) return this.fail(session, response, 'Escolha uma categoria.')
-
-    if (externalId && (await Athlete.findBy('external_id', externalId))) {
-      return this.fail(session, response, 'Esse atleta já está cadastrado.')
-    }
-
-    await Athlete.create({ name, categoryId, externalId, photoUrl })
-    session.flash('success', `${name} cadastrado.`)
-    return response.redirect('/admin/atletas')
-  }
-
-  async destroy({ params, response, session }: HttpContext) {
-    const athlete = await Athlete.query().where('id', params.id).withCount('videos').firstOrFail()
-    if (Number(athlete.$extras.videos_count) > 0) {
-      return this.fail(session, response, 'Remova os vídeos desse atleta antes de excluí-lo.')
-    }
-    await athlete.delete()
-    session.flash('success', 'Atleta removido.')
-    return response.redirect('/admin/atletas')
-  }
-
-  private fail(session: HttpContext['session'], response: HttpContext['response'], msg: string) {
-    session.flash('error', msg)
-    return response.redirect().back()
+    return response.json({ results, error })
   }
 }

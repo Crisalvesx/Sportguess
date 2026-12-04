@@ -1,21 +1,37 @@
 @include('partials/head')
-<div class="card card-body mx-auto narrow">
+<div class="card card-body mx-auto narrow-lg" id="picker"
+     data-athlete-id="{{ video ? video.athleteId : '' }}"
+     data-athlete-name="{{ video ? video.athlete.name : '' }}"
+     data-athlete-photo="{{ video && video.athlete.photoUrl ? video.athlete.photoUrl : '' }}">
   <h3 class="h5">{{ video ? 'Editar vídeo' : 'Novo vídeo' }}</h3>
-  <form method="POST" action="{{ video ? '/admin/videos/' + video.id : '/admin/videos' }}" enctype="multipart/form-data">
+  <form method="POST" action="{{ video ? '/admin/videos/' + video.id : '/admin/videos' }}" enctype="multipart/form-data" id="videoForm">
     {{ csrfField() }}
-    <label class="form-label" for="athleteId">Atleta</label>
-    <select class="form-select" id="athleteId" name="athleteId" required>
+
+    <label class="form-label" for="categoryId">Categoria</label>
+    <select class="form-select" id="categoryId" name="categoryId" required>
       <option value="">Selecione...</option>
-      @each(a in athletes)
-        <option value="{{ a.id }}" {{ video && video.athleteId === a.id ? 'selected' : '' }}>{{ a.name }} ({{ a.category.name }})</option>
+      @each(c in categories)
+        <option value="{{ c.id }}" data-slug="{{ c.slug }}" {{ video && video.athlete.categoryId === c.id ? 'selected' : '' }}>{{ c.icon }} {{ c.name }}</option>
       @end
     </select>
-    @if(athletes.length === 0)
-      <div class="form-text">Nenhum atleta cadastrado. <a href="/admin/atletas">Cadastre um atleta</a> primeiro.</div>
-    @end
 
-    <label class="form-label mt-3" for="video">Arquivo de vídeo (mp4 ou webm, até 30 MB){{ video ? ' — deixe vazio para manter o atual' : '' }}</label>
+    <label class="form-label mt-3" for="athleteSearch">Atleta</label>
+    <div class="position-relative">
+      <input class="form-control" id="athleteSearch" type="text" placeholder="Digite o nome (ex.: Messi, Michael Jordan, Alex Pereira)" autocomplete="off">
+      <div class="suggestions" id="suggestions" hidden></div>
+    </div>
+    <div class="form-text">A busca usa a API de atletas. Se ele não aparecer, escolha a opção de usar o nome digitado.</div>
+    <div class="picked" id="picked" hidden></div>
+    <div class="text-danger small mt-2" id="pickError" hidden>Escolha um atleta na lista ou use o nome digitado.</div>
+
+    <input type="hidden" name="athleteId" id="f_athleteId">
+    <input type="hidden" name="externalId" id="f_externalId">
+    <input type="hidden" name="name" id="f_name">
+    <input type="hidden" name="photoUrl" id="f_photoUrl">
+
+    <label class="form-label mt-3" for="video">Arquivo de vídeo (mp4 ou webm, até 25 MB){{ video ? ' — deixe vazio para manter o atual' : '' }}</label>
     <input class="form-control" id="video" name="video" type="file" accept="video/mp4,video/webm" {{ video ? '' : 'required' }}>
+    <div class="text-danger small mt-2" id="fileError" role="alert" hidden></div>
 
     @if(video)
       <video class="preview" src="{{ video.filePath }}" controls muted></video>
@@ -27,4 +43,5 @@
     </div>
   </form>
 </div>
+<script src="/js/athlete-picker.js"></script>
 @include('partials/foot')

@@ -1,0 +1,15 @@
+Imagens do banner da página inicial
+===================================
+O banner procura estes 3 arquivos NESTA pasta:
+
+  lebron.png   (card NBA)
+  cr7.png      (card Futebol)
+  poatan.png   (card UFC)
+
+Use PNG com fundo transparente (recorte do atleta), de preferência em pé, com cerca de 600 px de largura ou mais.
+Enquanto o arquivo não existir, o banner mostra as silhuetas (sil-basket.svg, sil-soccer.svg, sil-fighter.svg).
+
+Dica: a TheSportsDB já devolve recortes transparentes. Abra, por exemplo,
+  https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p=Alex_Pereira
+copie o endereço de "strCutout", abra no navegador e salve a imagem como poatan.png. Repita para os outros dois.
+(Imagens da TheSportsDB são enviadas pela comunidade; para trabalho de faculdade tudo bem, mas não use em produto público.)

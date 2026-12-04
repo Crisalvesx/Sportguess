@@ -1,8 +1,9 @@
 @include('partials/head')
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
   <a class="btn btn-outline-secondary btn-sm" href="/jogar">← Categorias</a>
-  <span class="badge rounded-pill text-bg-primary fs-6 px-3 py-2" id="round">{{ category.name }} · Rodada {{ round }} / {{ total }}</span>
+  <span class="round-pill" id="round">{{ category.name }} · Rodada {{ round }} / {{ total }}</span>
 </div>
+<div class="sg-progress mb-3"><span id="bar" style="width: {{ (round - 1) / total * 100 }}%"></span></div>
 
 <div class="card card-body" id="game"
      data-csrf="{{ csrfToken }}"
@@ -15,15 +16,18 @@
   </div>
 
   <form id="guessForm" class="d-flex gap-2 mt-3" autocomplete="off">
-    <input class="form-control" id="guess" name="guess" placeholder="Digite o nome do atleta..." {{ done ? 'disabled' : '' }}>
-    <button class="btn btn-primary text-nowrap" id="btn" type="submit">
+    <div class="position-relative flex-grow-1">
+      <input class="form-control form-control-lg" id="guess" name="guess" placeholder="Digite o nome do atleta..." autocomplete="off" {{ done ? 'disabled' : '' }}>
+      <div class="suggestions" id="suggest" hidden></div>
+    </div>
+    <button class="btn btn-primary btn-lg text-nowrap" id="btn" type="submit">
       {{ done ? (isLast ? 'Ver resultado' : 'Próxima →') : 'Confirmar ➤' }}
     </button>
   </form>
 
-  <div class="d-flex justify-content-between mt-3">
-    <span>🎯 Tentativas: <b id="tries">{{ tries }}</b> / {{ maxTries }}</span>
-    <span>⭐ Pontuação: <b id="score">{{ score }}</b></span>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <span class="stat-chip">🎯 Tentativas <b id="tries">{{ tries }}</b> / {{ maxTries }}</span>
+    <span class="stat-chip">⭐ Pontuação <b id="score">{{ score }}</b></span>
   </div>
   <div class="fw-semibold mt-3" id="msg" style="min-height:24px" aria-live="polite"></div>
 

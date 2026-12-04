@@ -1,4 +1,4 @@
-# SportGuess (AdonisJS 6 + TypeScript + PostgreSQL)
+# SportGuess (AdonisJS 6 + TypeScript + PostgreSQL).
 
 Jogo de adivinhação: o jogador vê um vídeo borrado e tenta acertar o atleta.
 

@@ -14,6 +14,7 @@ router.get('/', [HomeController, 'index'])
 router.get('/jogar', [GameController, 'categories'])
 router.get('/jogar/partida', [GameController, 'play'])
 router.get('/jogar/resultado', [GameController, 'result'])
+router.get('/jogar/sugestoes', [GameController, 'suggest'])
 router.post('/jogar/palpite', [GameController, 'guess'])
 router.post('/jogar/proxima', [GameController, 'next'])
 router.get('/jogar/:slug', [GameController, 'start']) // /jogar/futebol, /jogar/nba, /jogar/ufc
@@ -46,8 +47,7 @@ router
     router.post('/videos/:id/remover', [AdminVideosController, 'destroy'])
 
     router.get('/atletas', [AdminAthletesController, 'index'])
-    router.post('/atletas', [AdminAthletesController, 'store'])
-    router.post('/atletas/:id/remover', [AdminAthletesController, 'destroy'])
+    router.get('/atletas/buscar', [AdminAthletesController, 'search'])
   })
   .prefix('/admin')
   .use([middleware.auth(), middleware.role({ role: 'admin' })])

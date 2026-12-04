@@ -1,4 +1,4 @@
-// Controla a partida: envia palpites ao servidor e atualiza blur, pontuação e resposta.
+// Controla a partida: envia palpites ao servidor, mostra sugestões e atualiza blur, pontuação e resposta.
 (() => {
   const root = document.getElementById('game')
   if (!root) return
@@ -6,6 +6,9 @@
   const $ = (id) => document.getElementById(id)
   const csrf = root.dataset.csrf
   const state = { done: root.dataset.done === 'true', last: root.dataset.last === 'true' }
+  let picked = null // sugestão escolhida pelo jogador
+  let suggestTimer = null
+  let suggestCtrl = null
 
   async function post(url, body) {
     const res = await fetch(url, {
@@ -25,6 +28,19 @@
   function setBlur(px) {
     $('video').style.filter = `blur(${px}px)`
     $('blurtag').textContent = `● Blur: ${px}px`
+  }
+
+  // animação curta em resposta ao palpite (tremida no erro, brilho no acerto)
+  function pulse(cls) {
+    root.classList.remove('fx-good', 'fx-bad')
+    void root.offsetWidth
+    root.classList.add(cls)
+    root.addEventListener('animationend', () => root.classList.remove(cls), { once: true })
+  }
+
+  function setProgress(round, total) {
+    const bar = $('bar')
+    if (bar) bar.style.width = ((round - 1) / total) * 100 + '%'
   }
 
   function setMsg(text, ok) {
@@ -51,11 +67,69 @@
     $('answer').hidden = false
   }
 
+  // ---------- sugestões enquanto digita ----------
+  const box = $('suggest')
+
+  function hideSuggestions() {
+    box.hidden = true
+    box.replaceChildren()
+  }
+
+  function renderSuggestions(list) {
+    box.replaceChildren()
+    if (!list.length) return hideSuggestions()
+    for (const p of list) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = p.name
+      // mousedown (e não click) para o campo não perder o foco antes da escolha
+      b.addEventListener('mousedown', (e) => {
+        e.preventDefault()
+        picked = p
+        $('guess').value = p.name
+        hideSuggestions()
+        $('guess').focus()
+      })
+      box.appendChild(b)
+    }
+    box.hidden = false
+  }
+
+  $('guess').addEventListener('input', () => {
+    picked = null
+    clearTimeout(suggestTimer)
+    const q = $('guess').value.trim()
+    if (state.done || q.length < 3) return hideSuggestions()
+
+    suggestTimer = setTimeout(async () => {
+      if (suggestCtrl) suggestCtrl.abort()
+      suggestCtrl = new AbortController()
+      try {
+        const res = await fetch('/jogar/sugestoes?q=' + encodeURIComponent(q), {
+          signal: suggestCtrl.signal,
+          headers: { Accept: 'application/json' },
+        })
+        if (!res.ok) return hideSuggestions()
+        const data = await res.json()
+        renderSuggestions(data.results || [])
+      } catch (e) {
+        // sem sugestões o jogador continua digitando livremente
+      }
+    }, 400)
+  })
+
+  $('guess').addEventListener('blur', () => setTimeout(hideSuggestions, 150))
+
+  // ---------- palpite e próxima rodada ----------
   async function sendGuess() {
     const guess = $('guess').value.trim()
     if (guess.length < 2) return setMsg('Digite pelo menos 2 letras.', false)
 
-    const r = await post('/jogar/palpite', { guess })
+    const externalId = picked && picked.name === guess ? picked.externalId : ''
+    const r = await post('/jogar/palpite', { guess, externalId })
+    picked = null
+    hideSuggestions()
+
     state.done = r.done
     state.last = r.isLast
     setBlur(r.blur)
@@ -63,6 +137,7 @@
     $('score').textContent = r.score
     $('guess').value = ''
 
+    pulse(r.correct ? 'fx-good' : 'fx-bad')
     if (r.correct) {
       setMsg(`Acertou! +${r.gained} pontos`, true)
     } else if (r.done) {
@@ -89,6 +164,7 @@
     $('tries').textContent = r.tries
     $('score').textContent = r.score
     $('round').textContent = $('round').textContent.replace(/Rodada \d+ \/ \d+/, `Rodada ${r.round} / ${r.total}`)
+    setProgress(r.round, r.total)
     $('answer').hidden = true
     setMsg('', true)
     updateButton()
