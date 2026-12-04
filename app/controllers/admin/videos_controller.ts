@@ -1,9 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Athlete from '#models/athlete'
+import Category from '#models/category'
 import Video from '#models/video'
 import VideoStorage from '#services/video_storage'
+import resolveAthlete from '#services/athlete_resolver'
 
-const FILE_RULES = { size: '30mb', extnames: ['mp4', 'webm'] }
+const FILE_RULES = { size: '25mb', extnames: ['mp4', 'webm'] }
 
 export default class AdminVideosController {
   async index({ view, request }: HttpContext) {
@@ -17,47 +18,48 @@ export default class AdminVideosController {
   }
 
   async create({ view }: HttpContext) {
-    const athletes = await Athlete.query().preload('category').orderBy('name')
-    return view.render('pages/admin/videos/form', { title: 'Novo vídeo', video: null, athletes })
+    const categories = await Category.query().orderBy('id')
+    return view.render('pages/admin/videos/form', { title: 'Novo vídeo', video: null, categories })
   }
 
   async store({ request, response, session }: HttpContext) {
-    const athleteId = Number(request.input('athleteId'))
     const file = request.file('video', FILE_RULES)
-
-    if (!(await Athlete.find(athleteId))) return this.fail(session, response, 'Escolha um atleta.')
     if (!file) return this.fail(session, response, 'Envie o arquivo do vídeo (mp4 ou webm).')
     if (!file.isValid) return this.fail(session, response, file.errors.map((e) => e.message).join(' '))
 
-    const filePath = await VideoStorage.save(file)
-    await Video.create({ athleteId, filePath })
+    const athlete = await resolveAthlete(this.athleteInput(request))
+    if (!athlete) return this.fail(session, response, 'Escolha a categoria e o atleta.')
 
-    session.flash('success', 'Vídeo cadastrado.')
+    const filePath = await VideoStorage.save(file)
+    await Video.create({ athleteId: athlete.id, filePath })
+
+    session.flash('success', `Vídeo de ${athlete.name} cadastrado.`)
     return response.redirect('/admin/videos')
   }
 
   async edit({ params, view }: HttpContext) {
-    const video = await Video.findOrFail(params.id)
-    const athletes = await Athlete.query().preload('category').orderBy('name')
-    return view.render('pages/admin/videos/form', { title: 'Editar vídeo', video, athletes })
+    const video = await Video.query().where('id', params.id).preload('athlete').firstOrFail()
+    const categories = await Category.query().orderBy('id')
+    return view.render('pages/admin/videos/form', { title: 'Editar vídeo', video, categories })
   }
 
   async update({ params, request, response, session }: HttpContext) {
     const video = await Video.findOrFail(params.id)
-    const athleteId = Number(request.input('athleteId'))
     const file = request.file('video', FILE_RULES)
 
-    if (!(await Athlete.find(athleteId))) return this.fail(session, response, 'Escolha um atleta.')
     if (file && !file.isValid) {
       return this.fail(session, response, file.errors.map((e) => e.message).join(' '))
     }
+
+    const athlete = await resolveAthlete(this.athleteInput(request))
+    if (!athlete) return this.fail(session, response, 'Escolha a categoria e o atleta.')
 
     if (file) {
       const oldPath = video.filePath
       video.filePath = await VideoStorage.save(file)
       await VideoStorage.remove(oldPath)
     }
-    video.athleteId = athleteId
+    video.athleteId = athlete.id
     await video.save()
 
     session.flash('success', 'Vídeo atualizado.')
@@ -71,6 +73,16 @@ export default class AdminVideosController {
 
     session.flash('success', 'Vídeo removido.')
     return response.redirect('/admin/videos')
+  }
+
+  private athleteInput(request: HttpContext['request']) {
+    return {
+      athleteId: Number(request.input('athleteId')) || undefined,
+      externalId: String(request.input('externalId', '')),
+      name: String(request.input('name', '')),
+      photoUrl: String(request.input('photoUrl', '')),
+      categoryId: Number(request.input('categoryId')),
+    }
   }
 
   private fail(session: HttpContext['session'], response: HttpContext['response'], msg: string) {

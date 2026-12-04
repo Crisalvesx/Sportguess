@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Category from '#models/category'
 import Video from '#models/video'
 import Match from '#models/match'
+import SportsApiService from '#services/sports_api_service'
 import {
   BLUR_STEP,
   MAX_TRIES,
@@ -93,7 +94,11 @@ export default class GameController {
       }
 
       game.tries++
-      correct = isCorrect(guess, video.athlete.name)
+      // se o jogador escolheu uma sugestão, comparamos pelo id do atleta na API; senão, pelo nome
+      const pickedId = String(request.input('externalId', '')).trim()
+      correct =
+        (pickedId !== '' && video.athlete.externalId === pickedId) ||
+        isCorrect(guess, video.athlete.name)
       if (correct) {
         gained = roundScore(game.tries)
         game.score += gained
@@ -116,6 +121,28 @@ export default class GameController {
       isLast: game.index + 1 >= game.videoIds.length,
       athlete: game.roundDone ? { name: video.athlete.name, photoUrl: video.athlete.photoUrl } : null,
     })
+  }
+
+  /**
+   * Sugestões enquanto o jogador digita. Vêm da API (todos os atletas da categoria, não só os
+   * que têm vídeo), então digitar não entrega a resposta. Só nomes: sem foto, time ou id do vídeo.
+   */
+  async suggest({ request, response, session }: HttpContext) {
+    const game = session.get('game') as GameSession | undefined
+    const q = String(request.input('q', '')).trim()
+    if (!game || game.finished || q.length < 3) return response.json({ results: [] })
+
+    try {
+      const found = await new SportsApiService().search(q, game.slug)
+      const seen = new Set<string>()
+      const results = found
+        .filter((p) => !seen.has(p.name) && seen.add(p.name))
+        .map((p) => ({ externalId: p.externalId, name: p.name }))
+      return response.json({ results })
+    } catch {
+      // sem API o jogador digita o nome livremente
+      return response.json({ results: [] })
+    }
   }
 
   async next({ response, session, auth }: HttpContext) {
