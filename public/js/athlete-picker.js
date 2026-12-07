@@ -128,16 +128,51 @@
   const fileInput = $('video')
   const fileErr = $('fileError')
   const MAX_BYTES = 25 * 1024 * 1024
+  // mostra resolução, duração e tamanho do vídeo escolhido, com avisos para ajudar na visibilidade
+  const fileInfo = $('fileInfo')
+  function showInfo(text, ok) {
+    fileInfo.textContent = text
+    fileInfo.className = 'small mt-2 ' + (ok ? 'text-success' : 'text-warning')
+    fileInfo.hidden = false
+  }
+  function describeVideo(file) {
+    fileInfo.hidden = true
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    const probe = document.createElement('video')
+    probe.preload = 'metadata'
+    probe.muted = true
+    probe.onloadedmetadata = () => {
+      const w = probe.videoWidth
+      const h = probe.videoHeight
+      const seconds = Math.round(probe.duration)
+      const warnings = []
+      if (w < 640) warnings.push('Resolução baixa: prefira 1280×720 para o atleta ficar visível.')
+      if (h > w) warnings.push('Vídeo vertical: aparece com barras nas laterais. Prefira horizontal (16:9).')
+      if (seconds > 20) warnings.push('Vídeo longo (' + seconds + ' s): corte para 5 a 10 segundos.')
+      const base = w + '×' + h + ' px · ' + seconds + ' s · ' + (file.size / 1048576).toFixed(1) + ' MB'
+      showInfo(warnings.length ? base + ' — ' + warnings.join(' ') : base + ' ✓', warnings.length === 0)
+      URL.revokeObjectURL(url)
+    }
+    probe.onerror = () => {
+      showInfo('Não consegui ler esse vídeo no navegador. Prefira mp4 (H.264) ou webm.', false)
+      URL.revokeObjectURL(url)
+    }
+    probe.src = url
+  }
+
   fileInput.addEventListener('change', () => {
     const file = fileInput.files[0]
     if (file && file.size > MAX_BYTES) {
       fileInput.value = ''
+      fileInfo.hidden = true
       fileErr.textContent =
         'Esse arquivo tem ' + (file.size / 1048576).toFixed(1) + ' MB e o limite é 25 MB. ' +
         'Corte o vídeo (5 a 8 segundos bastam) ou comprima antes de enviar.'
       fileErr.hidden = false
     } else {
       fileErr.hidden = true
+      describeVideo(file)
     }
   })
 

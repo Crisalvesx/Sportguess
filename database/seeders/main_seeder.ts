@@ -5,7 +5,12 @@ import User from '#models/user'
 export default class extends BaseSeeder {
   async run() {
     await Category.updateOrCreateMany('slug', [
-      { slug: 'futebol', name: 'Futebol', icon: '⚽', description: 'Brasileirão • Champions League' },
+      {
+        slug: 'futebol',
+        name: 'Futebol',
+        icon: '⚽',
+        description: 'Brasileirão • Champions League',
+      },
       { slug: 'nba', name: 'NBA', icon: '🏀', description: 'O melhor do basquete' },
       { slug: 'ufc', name: 'UFC', icon: '🥊', description: 'Os maiores combates' },
     ])

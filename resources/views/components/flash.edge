@@ -1,0 +1,7 @@
+{{-- Avisos de erro e de sucesso vindos do servidor (session.flash) --}}
+@if(flashMessages.has('error'))
+  <div class="alert alert-danger" role="alert">{{ flashMessages.get('error') }}</div>
+@end
+@if(flashMessages.has('success'))
+  <div class="alert alert-success" role="status">{{ flashMessages.get('success') }}</div>
+@end

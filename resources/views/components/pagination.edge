@@ -1,0 +1,24 @@
+{{--
+  Paginação. Uso: @!pagination({ paginator: videos })
+  Recebe o objeto devolvido por query.paginate(). Mostra até 5 páginas ao redor da atual.
+--}}
+@if(paginator.hasPages)
+  @let(first = Math.max(1, paginator.currentPage - 2))
+  @let(last = Math.min(paginator.lastPage, paginator.currentPage + 2))
+  <nav class="mt-3" aria-label="Paginação">
+    <ul class="pagination pagination-sm justify-content-center mb-1">
+      <li class="page-item {{ paginator.getPreviousPageUrl() ? '' : 'disabled' }}">
+        <a class="page-link" href="{{ paginator.getPreviousPageUrl() || '#' }}" aria-label="Página anterior">‹</a>
+      </li>
+      @each(item in paginator.getUrlsForRange(first, last))
+        <li class="page-item {{ item.isActive ? 'active' : '' }}">
+          <a class="page-link" href="{{ item.url }}">{{ item.page }}</a>
+        </li>
+      @end
+      <li class="page-item {{ paginator.getNextPageUrl() ? '' : 'disabled' }}">
+        <a class="page-link" href="{{ paginator.getNextPageUrl() || '#' }}" aria-label="Próxima página">›</a>
+      </li>
+    </ul>
+    <p class="text-center text-secondary small mb-0">Página {{ paginator.currentPage }} de {{ paginator.lastPage }} · {{ paginator.total }} registros</p>
+  </nav>
+@end

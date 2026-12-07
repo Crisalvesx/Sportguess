@@ -1,34 +1,31 @@
-@include('partials/head')
-<div class="card card-body">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-    <h3 class="h5 mb-0">Atletas</h3>
-    <a class="btn btn-primary btn-sm" href="/admin/videos/novo">+ Adicionar vídeo</a>
+@layout.app({ title })
+  <div class="card card-body">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+      <h3 class="h5 mb-0">Atletas</h3>
+      <a class="btn btn-primary btn-sm" href="/admin/videos/novo">+ Adicionar vídeo</a>
+    </div>
+    <p class="text-secondary small">Os atletas são criados automaticamente quando você associa um vídeo a eles.</p>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Atleta</th><th>Categoria</th><th>Vídeos</th></tr></thead>
+        <tbody>
+          @each(a in athletes)
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  @!avatar({ src: a.photoUrl })
+                  {{ a.name }}
+                </div>
+              </td>
+              <td>{{ a.category.icon }} {{ a.category.name }}</td>
+              <td>{{ a.$extras.videos_count }}</td>
+            </tr>
+          @else
+            <tr><td colspan="3" class="text-center text-secondary py-4">Nenhum atleta ainda. Cadastre um vídeo para criar o primeiro.</td></tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+    @!pagination({ paginator: athletes })
   </div>
-  <p class="text-secondary small">Os atletas são criados automaticamente quando você associa um vídeo a eles.</p>
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>Atleta</th><th>Categoria</th><th>Vídeos</th></tr></thead>
-      <tbody>
-        @each(a in athletes)
-          <tr>
-            <td>
-              <div class="d-flex align-items-center gap-2">
-                @if(a.photoUrl)
-                  <img class="avatar" src="{{ a.photoUrl }}" alt="" loading="lazy">
-                @else
-                  <span class="avatar avatar-empty">?</span>
-                @end
-                {{ a.name }}
-              </div>
-            </td>
-            <td>{{ a.category.icon }} {{ a.category.name }}</td>
-            <td>{{ a.$extras.videos_count }}</td>
-          </tr>
-        @else
-          <tr><td colspan="3" class="text-center text-secondary py-4">Nenhum atleta ainda. Cadastre um vídeo para criar o primeiro.</td></tr>
-        @end
-      </tbody>
-    </table>
-  </div>
-</div>
-@include('partials/foot')
+@end

@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { loginValidator, registerValidator } from '#validators/auth'
 
 export default class AuthController {
   showLogin({ view }: HttpContext) {
@@ -9,8 +8,8 @@ export default class AuthController {
   }
 
   async login({ request, response, auth, session }: HttpContext) {
-    const email = String(request.input('email', '')).trim().toLowerCase()
-    const password = String(request.input('password', ''))
+    // se os dados forem inválidos, o Adonis volta ao formulário com os erros de cada campo
+    const { email, password } = await request.validateUsing(loginValidator)
 
     try {
       const user = await User.verifyCredentials(email, password)
@@ -28,17 +27,14 @@ export default class AuthController {
   }
 
   async register({ request, response, auth, session }: HttpContext) {
-    const fullName = String(request.input('fullName', '')).trim()
-    const email = String(request.input('email', '')).trim().toLowerCase()
-    const password = String(request.input('password', ''))
+    const { fullName, email, password } = await request.validateUsing(registerValidator)
 
-    session.flash('fullName', fullName)
-    session.flash('email', email)
-
-    if (fullName.length < 2) return this.fail(session, response, 'Informe seu nome.')
-    if (!EMAIL_RE.test(email)) return this.fail(session, response, 'Informe um e-mail válido.')
-    if (password.length < 8) return this.fail(session, response, 'A senha precisa ter ao menos 8 caracteres.')
-    if (await User.findBy('email', email)) return this.fail(session, response, 'Esse e-mail já está cadastrado.')
+    if (await User.findBy('email', email)) {
+      session.flash('error', 'Esse e-mail já está cadastrado.')
+      session.flash('fullName', fullName)
+      session.flash('email', email)
+      return response.redirect().back()
+    }
 
     // quem se cadastra pelo site é sempre jogador; o admin vem do seeder
     const user = await User.create({ fullName, email, password, role: 'player' })
@@ -49,10 +45,5 @@ export default class AuthController {
   async logout({ auth, response }: HttpContext) {
     await auth.use('web').logout()
     return response.redirect('/')
-  }
-
-  private fail(session: HttpContext['session'], response: HttpContext['response'], msg: string) {
-    session.flash('error', msg)
-    return response.redirect().back()
   }
 }

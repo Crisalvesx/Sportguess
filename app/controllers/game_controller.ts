@@ -3,6 +3,7 @@ import Category from '#models/category'
 import Video from '#models/video'
 import Match from '#models/match'
 import SportsApiService from '#services/sports_api_service'
+import { DUEL_MIN_VIDEOS, type DuelState } from '#services/duel_service'
 import {
   BLUR_STEP,
   MAX_TRIES,
@@ -25,11 +26,30 @@ export default class GameController {
     return view.render('pages/game/categories', { title: 'Jogar', categories })
   }
 
+  /** Depois de escolher a categoria: jogar solo ou em 2 jogadores. */
+  async mode({ params, view, response }: HttpContext) {
+    const category = await Category.findBy('slug', params.slug)
+    if (!category) return response.redirect('/jogar')
+
+    const videos = await Video.query()
+      .whereHas('athlete', (q) => q.where('category_id', category.id))
+      .select('id')
+
+    return view.render('pages/game/mode', {
+      title: category.name,
+      category,
+      videoCount: videos.length,
+      minDuel: DUEL_MIN_VIDEOS,
+    })
+  }
+
   async start({ params, response, session }: HttpContext) {
     const category = await Category.findBy('slug', params.slug)
     if (!category) return response.redirect('/jogar')
 
-    const videos = await Video.query().whereHas('athlete', (q) => q.where('category_id', category.id))
+    const videos = await Video.query().whereHas('athlete', (q) =>
+      q.where('category_id', category.id)
+    )
     if (videos.length === 0) {
       session.flash('error', 'Ainda não há vídeos cadastrados nessa categoria.')
       return response.redirect('/jogar')
@@ -73,7 +93,9 @@ export default class GameController {
       isLast: game.index + 1 >= game.videoIds.length,
       videoUrl: video.filePath,
       // a resposta só é enviada à página depois que a rodada acaba
-      athlete: game.roundDone ? { name: video.athlete.name, photoUrl: video.athlete.photoUrl } : null,
+      athlete: game.roundDone
+        ? { name: video.athlete.name, photoUrl: video.athlete.photoUrl }
+        : null,
     })
   }
 
@@ -119,7 +141,9 @@ export default class GameController {
       score: game.score,
       blur: blurFor(game.tries, game.roundDone),
       isLast: game.index + 1 >= game.videoIds.length,
-      athlete: game.roundDone ? { name: video.athlete.name, photoUrl: video.athlete.photoUrl } : null,
+      athlete: game.roundDone
+        ? { name: video.athlete.name, photoUrl: video.athlete.photoUrl }
+        : null,
     })
   }
 
@@ -128,12 +152,16 @@ export default class GameController {
    * que têm vídeo), então digitar não entrega a resposta. Só nomes: sem foto, time ou id do vídeo.
    */
   async suggest({ request, response, session }: HttpContext) {
-    const game = session.get('game') as GameSession | undefined
+    // a mesma busca serve para a partida solo e para o duelo (?modo=duelo)
+    const state: { slug: string; finished: boolean } | undefined =
+      request.input('modo') === 'duelo'
+        ? (session.get('duel') as DuelState | undefined)
+        : (session.get('game') as GameSession | undefined)
     const q = String(request.input('q', '')).trim()
-    if (!game || game.finished || q.length < 3) return response.json({ results: [] })
+    if (!state || state.finished || q.length < 3) return response.json({ results: [] })
 
     try {
-      const found = await new SportsApiService().search(q, game.slug)
+      const found = await new SportsApiService().search(q, state.slug)
       const seen = new Set<string>()
       const results = found
         .filter((p) => !seen.has(p.name) && seen.add(p.name))
@@ -203,9 +231,6 @@ export default class GameController {
   }
 
   private currentVideo(game: GameSession) {
-    return Video.query()
-      .where('id', game.videoIds[game.index])
-      .preload('athlete')
-      .firstOrFail()
+    return Video.query().where('id', game.videoIds[game.index]).preload('athlete').firstOrFail()
   }
 }

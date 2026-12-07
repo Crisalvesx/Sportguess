@@ -1,0 +1,52 @@
+@layout.app({ title })
+  <div class="mb-3">
+    <a class="btn btn-outline-secondary btn-sm" href="/jogar">← Categorias</a>
+  </div>
+
+  <div class="mode-head {{ category.slug }}">
+    <i>{{ category.icon }}</i>
+    <div>
+      <h2 class="mb-0">{{ category.name }}</h2>
+      <span class="text-secondary">{{ videoCount }} {{ videoCount === 1 ? 'vídeo' : 'vídeos' }} nesta categoria</span>
+    </div>
+  </div>
+
+  <h3 class="sec">Como você quer jogar?</h3>
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <div class="mode-card">
+        <h3>Solo</h3>
+        <p>Você contra o vídeo: 5 rodadas, até 5 tentativas em cada uma. A cada erro a imagem fica mais nítida e a pontuação cai.</p>
+        <a class="btn btn-primary mt-auto {{ videoCount === 0 ? 'disabled' : '' }}" href="/jogar/{{ category.slug }}/solo">▶ Jogar solo</a>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <div class="mode-card">
+        <h3>2 Jogadores</h3>
+        <p>Dois jogadores no mesmo computador, um palpite de cada vez. Quem chegar a 3 pontos vence, e o 3 x 3 é empate. Errar <b>não</b> deixa a imagem mais nítida.</p>
+        <form method="POST" action="/jogar/{{ category.slug }}/duelo" novalidate>
+          {{ csrfField() }}
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <input class="form-control" name="p1" maxlength="20" placeholder="Jogador 1" aria-label="Nome do jogador 1" value="{{ flashMessages.get('p1', '') }}">
+              @inputError('p1')
+                <div class="invalid-feedback d-block">{{ $messages[0] }}</div>
+              @end
+            </div>
+            <div class="col-6">
+              <input class="form-control" name="p2" maxlength="20" placeholder="Jogador 2" aria-label="Nome do jogador 2" value="{{ flashMessages.get('p2', '') }}">
+              @inputError('p2')
+                <div class="invalid-feedback d-block">{{ $messages[0] }}</div>
+              @end
+            </div>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" {{ videoCount < minDuel ? 'disabled' : '' }}>⚔ Começar duelo</button>
+          @if(videoCount < minDuel)
+            <div class="form-text">Precisa de pelo menos {{ minDuel }} vídeos na categoria.</div>
+          @end
+        </form>
+      </div>
+    </div>
+  </div>
+@end

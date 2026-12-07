@@ -38,7 +38,6 @@ router.use([
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/user_context_middleware'),
-  
 ])
 
 /**
@@ -48,5 +47,5 @@ router.use([
 export const middleware = router.named({
   guest: () => import('#middleware/guest_middleware'),
   auth: () => import('#middleware/auth_middleware'),
-  role: () => import('#middleware/role_middleware')
+  role: () => import('#middleware/role_middleware'),
 })

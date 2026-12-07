@@ -1,0 +1,31 @@
+@layout.app({ title })
+  <div class="card card-body text-center mx-auto mt-4 narrow-lg">
+    <h2 class="h3">Fim do duelo!</h2>
+
+    <div class="duel-final my-3">
+      <div class="duel-final-player {{ !draw && winnerName === names[0] ? 'is-winner' : '' }}">
+        <span>{{ names[0] }}</span>
+        <b>{{ score[0] }}</b>
+      </div>
+      <span class="duel-x">x</span>
+      <div class="duel-final-player {{ !draw && winnerName === names[1] ? 'is-winner' : '' }}">
+        <span>{{ names[1] }}</span>
+        <b>{{ score[1] }}</b>
+      </div>
+    </div>
+
+    @if(draw)
+      <p class="display-6 mb-1">🤝 Empate!</p>
+      <p class="text-secondary">Os dois terminaram com o mesmo placar.</p>
+    @else
+      <p class="display-6 mb-1">🏆 {{ winnerName }} venceu!</p>
+      <p class="text-secondary">Parabéns! Vitória por {{ score[0] > score[1] ? score[0] : score[1] }} x {{ score[0] > score[1] ? score[1] : score[0] }}.</p>
+    @end
+    <p class="text-secondary small">O modo 2 Jogadores não entra no ranking.</p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+      <a class="btn btn-primary" href="/jogar/{{ slug }}">Revanche</a>
+      <a class="btn btn-outline-secondary" href="/jogar">Outra categoria</a>
+    </div>
+  </div>
+@end

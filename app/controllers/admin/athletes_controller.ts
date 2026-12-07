@@ -3,13 +3,23 @@ import Athlete from '#models/athlete'
 import Category from '#models/category'
 import SportsApiService, { describeApiError } from '#services/sports_api_service'
 
+const PER_PAGE = 10
+
 /**
  * Atletas não são cadastrados à mão: nascem sozinhos quando o admin associa um vídeo
  * (ver athlete_resolver). Aqui ficam a listagem e a busca usada pelo formulário do vídeo.
  */
 export default class AdminAthletesController {
-  async index({ view }: HttpContext) {
-    const athletes = await Athlete.query().preload('category').withCount('videos').orderBy('name')
+  async index({ view, request }: HttpContext) {
+    const page = Math.max(1, Number(request.input('page', 1)) || 1)
+
+    const athletes = await Athlete.query()
+      .preload('category')
+      .withCount('videos')
+      .orderBy('name')
+      .paginate(page, PER_PAGE)
+    athletes.baseUrl('/admin/atletas')
+
     return view.render('pages/admin/athletes/index', { title: 'Atletas', athletes })
   }
 
@@ -21,7 +31,10 @@ export default class AdminAthletesController {
 
     const category = await Category.findBy('slug', slug)
     const local = category
-      ? await Athlete.query().where('category_id', category.id).whereILike('name', `%${q}%`).limit(5)
+      ? await Athlete.query()
+          .where('category_id', category.id)
+          .whereILike('name', `%${q}%`)
+          .limit(5)
       : []
 
     const results: any[] = local.map((a) => ({

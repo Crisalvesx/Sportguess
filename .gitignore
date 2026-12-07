@@ -23,3 +23,9 @@ yarn-error.log
 
 # Platform specific
 .DS_Store
+# vídeos enviados pelo admin (pesados e com direitos autorais)
+public/uploads/videos/*
+!public/uploads/videos/.gitkeep
+# fotos de perfil enviadas pelos jogadores
+public/uploads/avatars/*
+!public/uploads/avatars/.gitkeep

@@ -1,0 +1,39 @@
+@layout.app({ title })
+  <div class="card card-body">
+    <h3 class="h5 mb-3">Usuários cadastrados</h3>
+    <form method="GET" action="/admin/usuarios" class="d-flex gap-2 mb-3">
+      <input class="form-control" name="busca" placeholder="Buscar por nome ou e-mail..." value="{{ busca }}">
+      <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+    </form>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Partidas</th><th>Cadastro</th></tr></thead>
+        <tbody>
+          @each(u in users)
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  @!avatar({ src: u.avatarPath, initial: u.initial, small: true })
+                  {{ u.fullName }}
+                </div>
+              </td>
+              <td class="text-break">{{ u.email }}</td>
+              <td>
+                @if(u.role === 'admin')
+                  <span class="badge text-bg-primary">Administrador</span>
+                @else
+                  <span class="badge text-bg-secondary">Jogador</span>
+                @end
+              </td>
+              <td>{{ u.$extras.matches_count }}</td>
+              <td>{{ u.createdAt.toFormat('dd/MM/yyyy') }}</td>
+            </tr>
+          @else
+            <tr><td colspan="5" class="text-center text-secondary py-4">Nenhum usuário encontrado.</td></tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+    @!pagination({ paginator: users })
+  </div>
+@end
