@@ -35,5 +35,5 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_USER: Env.schema.string(),
   DB_PASSWORD: Env.schema.string.optional(),
   DB_DATABASE: Env.schema.string(),
-  SPORTSDB_KEY: Env.schema.string.optional()
+  SPORTSDB_KEY: Env.schema.string.optional(),
 })

@@ -1,0 +1,6 @@
+# Mantém as quebras de linha iguais no Windows e no GitHub (evita erro de lint no CI)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.webm binary

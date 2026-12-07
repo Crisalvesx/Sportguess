@@ -1,46 +1,52 @@
-@include('partials/head')
-<section class="hero">
-  <div class="hero-copy">
-    <h1 class="hero-title">SPORT<b>GUESS</b></h1>
-    <p class="hero-lead">Não basta conhecer o esporte. Conheça o atleta.</p>
-    <p class="hero-sub">Assista a vídeos borrados, descubra quem é e suba no ranking.</p>
-    <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary btn-lg" href="/jogar">▶ Jogar agora</a>
+@layout.app({ title })
+  <section class="hero">
+    <div class="hero-copy">
+      @if(currentUser)
+        <div class="welcome-chip">
+          @!avatar({ src: currentUser.avatarPath, initial: currentUser.initial, small: true })
+          <span>Olá, {{ currentUser.fullName }}!</span>
+        </div>
+      @end
+      <h1 class="hero-title">SPORT<b>GUESS</b></h1>
+      <p class="hero-lead">Não basta conhecer o esporte. Conheça o atleta.</p>
+      <p class="hero-sub">Assista a vídeos borrados, descubra quem é e suba no ranking.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary btn-lg" href="/jogar">▶ Jogar agora</a>
+        @if(!currentUser)
+          <a class="btn btn-outline-secondary btn-lg" href="/cadastro">Criar conta</a>
+        @end
+      </div>
       @if(!currentUser)
-        <a class="btn btn-outline-secondary btn-lg" href="/cadastro">Criar conta</a>
+        <p class="text-secondary small mt-3 mb-0">Não precisa de conta para jogar. Cadastre-se só se quiser salvar sua pontuação.</p>
       @end
     </div>
-    @if(!currentUser)
-      <p class="text-secondary small mt-3 mb-0">Não precisa de conta para jogar. Cadastre-se só se quiser salvar sua pontuação.</p>
-    @end
+
+    <div class="hero-art" aria-hidden="true">
+      <figure class="art art-nba">
+        <span class="art-word">NBA</span>
+        <img src="/img/hero/lebron.png" alt="" onerror="this.onerror=null;this.classList.add('is-sil');this.src='/img/hero/sil-basket.svg'">
+        <figcaption>🏀 Quem é?</figcaption>
+      </figure>
+      <figure class="art art-futebol">
+        <span class="art-word">FUTEBOL</span>
+        <img src="/img/hero/cr7.png" alt="" onerror="this.onerror=null;this.classList.add('is-sil');this.src='/img/hero/sil-soccer.svg'">
+        <figcaption>⚽ Quem é?</figcaption>
+      </figure>
+      <figure class="art art-ufc">
+        <span class="art-word">UFC</span>
+        <img src="/img/hero/poatan.png" alt="" onerror="this.onerror=null;this.classList.add('is-sil');this.src='/img/hero/sil-fighter.svg'">
+        <figcaption>🥊 Quem é?</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <h3 class="sec">Categorias</h3>
+  @!categoryGrid({ categories })
+
+  <h3 class="sec">Como funciona</h3>
+  <div class="row g-3">
+    <div class="col-12 col-md-4"><div class="step"><span class="step-n">1</span><b>Assista</b><p>Um trecho de vídeo aparece bem borrado.</p></div></div>
+    <div class="col-12 col-md-4"><div class="step"><span class="step-n">2</span><b>Chute</b><p>Cada erro deixa a imagem mais nítida. São 5 tentativas por rodada.</p></div></div>
+    <div class="col-12 col-md-4"><div class="step"><span class="step-n">3</span><b>Pontue</b><p>Acertou de primeira? 100 pontos. Cada erro tira 25.</p></div></div>
   </div>
-
-  <div class="hero-art" aria-hidden="true">
-    <figure class="art art-nba">
-      <span class="art-word">NBA</span>
-      <img src="/img/hero/lebron.png" alt="" onerror="this.onerror=null;this.classList.add('is-sil');this.src='/img/hero/sil-basket.svg'">
-      <figcaption>🏀 Quem é?</figcaption>
-    </figure>
-    <figure class="art art-futebol">
-      <span class="art-word">FUTEBOL</span>
-      <img src="/img/hero/cr7.png" alt="" onerror="this.onerror=null;this.classList.add('is-sil');this.src='/img/hero/sil-soccer.svg'">
-      <figcaption>⚽ Quem é?</figcaption>
-    </figure>
-    <figure class="art art-ufc">
-      <span class="art-word">UFC</span>
-      <img src="/img/hero/poatan.png" alt="" onerror="this.onerror=null;this.classList.add('is-sil');this.src='/img/hero/sil-fighter.svg'">
-      <figcaption>🥊 Quem é?</figcaption>
-    </figure>
-  </div>
-</section>
-
-<h3 class="sec">Categorias</h3>
-@include('partials/categories')
-
-<h3 class="sec">Como funciona</h3>
-<div class="row g-3">
-  <div class="col-12 col-md-4"><div class="step"><span class="step-n">1</span><b>Assista</b><p>Um trecho de vídeo aparece bem borrado.</p></div></div>
-  <div class="col-12 col-md-4"><div class="step"><span class="step-n">2</span><b>Chute</b><p>Cada erro deixa a imagem mais nítida. São 5 tentativas por rodada.</p></div></div>
-  <div class="col-12 col-md-4"><div class="step"><span class="step-n">3</span><b>Pontue</b><p>Acertou de primeira? 100 pontos. Cada erro tira 25.</p></div></div>
-</div>
-@include('partials/foot')
+@end

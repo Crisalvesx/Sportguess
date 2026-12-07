@@ -1,0 +1,24 @@
+{{--
+  Campo de formulário com rótulo e mensagem de erro de validação.
+  Uso: @!form.field({ name: 'email', label: 'E-mail', type: 'email', required: true })
+  O valor digitado volta sozinho quando a validação falha (exceto senhas).
+--}}
+@let(inputType = type || 'text')
+@let(fieldErrors = flashMessages.get('inputErrorsBag', {})[name])
+<div class="mb-3">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  <input
+    class="form-control {{ fieldErrors ? 'is-invalid' : '' }}"
+    id="{{ name }}"
+    name="{{ name }}"
+    type="{{ inputType }}"
+    value="{{ inputType === 'password' ? '' : (value !== undefined ? value : flashMessages.get(name, '')) }}"
+    {{ $props.only(['placeholder', 'required', 'minlength', 'maxlength', 'autocomplete']).toAttrs() }}
+  >
+  @if(fieldErrors)
+    <div class="invalid-feedback d-block">{{ fieldErrors[0] }}</div>
+  @end
+  @if(help)
+    <div class="form-text">{{ help }}</div>
+  @end
+</div>

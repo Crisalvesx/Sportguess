@@ -1,0 +1,11 @@
+{{--
+  Foto do usuário ou do atleta. Sem foto, mostra a inicial (ou "?").
+  Uso: @!avatar({ src: user.avatarPath, initial: user.initial, small: true })
+  Tamanhos: small (32 px), padrão (34 px), large (64 px) e xl (96 px).
+--}}
+@let(sizeClass = xl ? 'avatar-xl' : (large ? 'avatar-lg' : (small ? 'avatar-sm' : '')))
+@if(src)
+  <img class="avatar {{ sizeClass }}" src="{{ src }}" alt="" loading="lazy">
+@else
+  <span class="avatar avatar-empty {{ sizeClass }}" aria-hidden="true">{{ initial || '?' }}</span>
+@end

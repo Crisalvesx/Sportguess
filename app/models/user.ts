@@ -27,6 +27,15 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column()
   declare role: 'player' | 'admin'
 
+  /** Caminho público da foto de perfil (opcional), ex.: /uploads/avatars/abc.png */
+  @column()
+  declare avatarPath: string | null
+
+  /** Inicial do nome, usada quando o usuário não tem foto. */
+  get initial() {
+    return (this.fullName || this.email || '?').charAt(0).toUpperCase()
+  }
+
   @hasMany(() => Match)
   declare matches: HasMany<typeof Match>
 
